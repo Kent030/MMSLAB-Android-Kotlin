@@ -1,73 +1,68 @@
 package com.example.lab13
 
-import android.content.BroadcastReceiver
-import android.content.Context
+import android.app.Service
 import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
-import android.os.Bundle
-import android.widget.Button
-import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
 
-class MainActivity : AppCompatActivity() {
-    // 建立 BroadcastReceiver 物件
-    private val receiver =
-        object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                // 接收廣播後，解析 Intent 取得字串訊息
-                intent.extras?.let {
-                    val tvMsg = findViewById<TextView>(R.id.tvMsg)
-                    tvMsg.text = "${it.getString("msg")}"
-                }
-            }
+class MyService : Service() {
+
+    companion object {
+        const val CHANNEL_MUSIC = "music"
+        const val CHANNEL_NEWS = "new"
+        const val CHANNEL_SPORT = "sport"
+        const val EXTRA_CHANNEL = "channel"
+        const val EXTRA_MSG = "msg"
+        private const val DELAY_MILLIS = 3000L
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var delayedTask: Runnable? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val channel = intent?.getStringExtra(EXTRA_CHANNEL).orEmpty()
+
+        // 切換頻道前，先取消尚未執行的延遲廣播，避免舊頻道訊息覆蓋新頻道
+        delayedTask?.let { handler.removeCallbacks(it) }
+
+        val welcomeMsg = when (channel) {
+            CHANNEL_MUSIC -> "歡迎來到音樂頻道"
+            CHANNEL_NEWS -> "歡迎來到新聞頻道"
+            CHANNEL_SPORT -> "歡迎來到體育頻道"
+            else -> "頻道錯誤"
+        }
+        sendChannelBroadcast(channel, welcomeMsg)
+
+        val nextMsg = when (channel) {
+            CHANNEL_MUSIC -> "即將播放本月TOP10音樂"
+            CHANNEL_NEWS -> "即將為您提供獨家新聞"
+            CHANNEL_SPORT -> "即將播報本週NBA賽事"
+            else -> "頻道錯誤"
         }
 
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
+        delayedTask = Runnable {
+            sendChannelBroadcast(channel, nextMsg)
+        }.also {
+            handler.postDelayed(it, DELAY_MILLIS)
         }
 
-        findViewById<Button>(R.id.btnMusic).setOnClickListener {
-            register("music")
-        }
-
-        findViewById<Button>(R.id.btnNew).setOnClickListener {
-            register("new")
-        }
-
-        findViewById<Button>(R.id.btnSport).setOnClickListener {
-            register("sport")
-        }
+        // 改用 START_NOT_STICKY，避免系統異常重啟時因 intent 為 null 導致頻道錯誤
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        delayedTask?.let { handler.removeCallbacks(it) }
         super.onDestroy()
-        // 解除註冊廣播接收器
-        unregisterReceiver(receiver)
     }
 
-    private fun register(channel: String) {
-        // 建立 IntentFilter 物件來指定接收的頻道
-        val intentFilter = IntentFilter(channel)
-        // 註冊廣播接收器
-        // 如果是 Android 12 以上的版本，則需要加上 RECEIVER_EXPORTED
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(receiver, intentFilter, RECEIVER_EXPORTED)
-        } else {
-            registerReceiver(receiver, intentFilter)
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun sendChannelBroadcast(targetChannel: String, msg: String) {
+        val intent = Intent(targetChannel).apply {
+            setPackage(packageName) // 限制廣播僅在本 App 內部傳遞，提升安全性
+            putExtra(EXTRA_MSG, msg)
         }
-        // 建立 Intent 物件，使其夾帶頻道資料，並啟動 MyService 服務
-        val i = Intent(this, MyService::class.java)
-        startService(i.putExtra("channel", channel))
+        sendBroadcast(intent)
     }
 }
