@@ -4,28 +4,25 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : AppCompatActivity() {
-    // 建立 BroadcastReceiver 物件
-    private val receiver =
-        object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                // 接收廣播後，解析 Intent 取得字串訊息
-                intent.extras?.let {
-                    val tvMsg = findViewById<TextView>(R.id.tvMsg)
-                    tvMsg.text = "${it.getString("msg")}"
-                }
-            }
-        }
 
+    private lateinit var tvMsg: TextView
+    private var isReceiverRegistered = false
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            tvMsg.text = intent.getStringExtra(MyService.EXTRA_MSG).orEmpty()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,37 +34,48 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        // 在 onCreate 快取元件參照，避免每次 onReceive 重複呼叫 findViewById
+        tvMsg = findViewById(R.id.tvMsg)
+
         findViewById<Button>(R.id.btnMusic).setOnClickListener {
-            register("music")
+            register(MyService.CHANNEL_MUSIC)
         }
-
         findViewById<Button>(R.id.btnNew).setOnClickListener {
-            register("new")
+            register(MyService.CHANNEL_NEWS)
         }
-
         findViewById<Button>(R.id.btnSport).setOnClickListener {
-            register("sport")
+            register(MyService.CHANNEL_SPORT)
         }
     }
 
     override fun onDestroy() {
+        safeUnregisterReceiver()
         super.onDestroy()
-        // 解除註冊廣播接收器
-        unregisterReceiver(receiver)
     }
 
     private fun register(channel: String) {
-        // 建立 IntentFilter 物件來指定接收的頻道
+        // 先解除先前的註冊，避免切換頻道時重複註冊造成監聽器疊加
+        safeUnregisterReceiver()
+
         val intentFilter = IntentFilter(channel)
-        // 註冊廣播接收器
-        // 如果是 Android 12 以上的版本，則需要加上 RECEIVER_EXPORTED
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(receiver, intentFilter, RECEIVER_EXPORTED)
-        } else {
-            registerReceiver(receiver, intentFilter)
+        ContextCompat.registerReceiver(
+            this,
+            receiver,
+            intentFilter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        isReceiverRegistered = true
+
+        val serviceIntent = Intent(this, MyService::class.java).apply {
+            putExtra(MyService.EXTRA_CHANNEL, channel)
         }
-        // 建立 Intent 物件，使其夾帶頻道資料，並啟動 MyService 服務
-        val i = Intent(this, MyService::class.java)
-        startService(i.putExtra("channel", channel))
+        startService(serviceIntent)
+    }
+
+    private fun safeUnregisterReceiver() {
+        if (isReceiverRegistered) {
+            unregisterReceiver(receiver)
+            isReceiverRegistered = false
+        }
     }
 }
