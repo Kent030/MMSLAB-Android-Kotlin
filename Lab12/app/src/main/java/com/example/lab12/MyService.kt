@@ -2,33 +2,38 @@ package com.example.lab12
 
 import android.app.Service
 import android.content.Intent
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 
 class MyService : Service() {
 
-    override fun onCreate() {
-        super.onCreate()
-        // 使用 Thread 執行耗時任務
-        Thread {
-            try {
-                Thread.sleep(3000) // 延遲三秒
-                // 宣告 Intent，從 MyService 啟動 SecActivity
-                val intent = Intent(this, SecActivity::class.java)
-                // 加入 Flag 表示要產生一個新的 Activity 實例
-                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                startActivity(intent)
-            } catch (e: InterruptedException) {
-                e.printStackTrace()
-            }
-        }.start()
+    companion object {
+        private const val DELAY_MILLIS = 3000L
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val launchActivityRunnable = Runnable {
+        val intent = Intent(this, SecActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        startActivity(intent)
+        // 任務執行完畢後主動結束 Service，釋放系統資源
+        stopSelf()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // 返回 START_NOT_STICKY 表示 Service 結束後不會重啟
+        // 先清除舊排程再重新計時，避免重複觸發
+        handler.removeCallbacks(launchActivityRunnable)
+        handler.postDelayed(launchActivityRunnable, DELAY_MILLIS)
         return START_NOT_STICKY
     }
 
-    // 綁定 Service 時調用，用於與 Activity 進行溝通
-    // 這裡不需要，所以返回 null
-    override fun onBind(intent: Intent): IBinder? = null
+    override fun onDestroy() {
+        // Service 銷毀時移除尚未執行的任務，防止記憶體洩漏
+        handler.removeCallbacks(launchActivityRunnable)
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
 }
