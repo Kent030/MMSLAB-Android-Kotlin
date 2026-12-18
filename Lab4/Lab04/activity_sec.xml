@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="飲料"
+        android:textSize="20sp" />
+
+    <EditText
+        android:id="@+id/edDrink"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="請輸入飲料名稱"
+        android:inputType="text" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="甜度"
+        android:textSize="20sp" />
+
+    <RadioGroup
+        android:id="@+id/rgSugar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+            android:id="@+id/rbSugarNo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="無糖" />
+
+        <RadioButton
+            android:id="@+id/rbSugarLess"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="微糖" />
+
+        <RadioButton
+            android:id="@+id/rbSugarHalf"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="半糖" />
+
+        <RadioButton
+            android:id="@+id/rbSugarFull"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="全糖" />
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="冰塊"
+        android:textSize="20sp" />
+
+    <RadioGroup
+        android:id="@+id/rgIce"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+            android:id="@+id/rbIceNo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="去冰" />
+
+        <RadioButton
+            android:id="@+id/rbIceMicro"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="微冰" />
+
+        <RadioButton
+            android:id="@+id/rbIceLess"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="少冰" />
+
+        <RadioButton
+            android:id="@+id/rbIceNormal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="正常冰" />
+    </RadioGroup>
+
+    <Button
+        android:id="@+id/btnSend"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="送出" />
+
+</LinearLayout>
